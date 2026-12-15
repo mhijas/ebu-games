@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Petit Français – Learn French!</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>🇫🇷 Petit Français</h1>
+    <div id="topbar-user" hidden>
+      <span class="who">👋 <span id="player-name"></span></span>
+      <span class="pts">⭐ <span id="points">0</span></span>
+      <button id="board-btn" class="small">🏆 Scores</button>
+      <button id="signout-btn" class="small">🚪 Exit</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Sign in -->
+    <section id="auth-screen" class="screen">
+      <div class="card auth-card">
+        <h2>Bonjour ! 👋</h2>
+        <p>Sign in to save your stars.</p>
+
+        <form id="auth-form" autocomplete="on">
+          <input id="auth-name" type="text" placeholder="Nickname (for new account)" maxlength="20" />
+          <input id="auth-email" type="email" placeholder="Email" autocomplete="email" required />
+          <input id="auth-pass" type="password" placeholder="Password (6+ letters)" autocomplete="current-password" required />
+          <div class="row">
+            <button type="submit" id="signin-btn" class="big">Sign in</button>
+            <button type="button" id="signup-btn" class="big alt">Create account</button>
+          </div>
+          <button type="button" id="google-btn" class="big google">Sign in with Google</button>
+        </form>
+
+        <div id="offline-box">
+          <p class="note">⚠️ Firebase is not set up yet (see README). Stars are saved on this device only.</p>
+          <input id="offline-name" type="text" placeholder="Your nickname" maxlength="20" />
+          <button type="button" id="offline-btn" class="big">Play!</button>
+        </div>
+
+        <p id="auth-msg" class="msg"></p>
+      </div>
+    </section>
+
+    <!-- Menu -->
+    <section id="menu-screen" class="screen" hidden>
+      <h2 class="center">Choose a game!</h2>
+      <div id="game-list" class="game-list"></div>
+    </section>
+
+    <!-- Game -->
+    <section id="game-screen" class="screen" hidden>
+      <div class="game-head">
+        <button id="back-btn" class="small">⬅ Menu</button>
+        <h2 id="game-title"></h2>
+      </div>
+      <div id="game-area"></div>
+    </section>
+
+    <!-- Leaderboard -->
+    <section id="board-screen" class="screen" hidden>
+      <div class="card">
+        <h2>🏆 Top players</h2>
+        <ol id="board-list" class="board"></ol>
+        <button id="board-back" class="big">⬅ Back</button>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

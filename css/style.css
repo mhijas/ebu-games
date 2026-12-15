@@ -18,7 +18,7 @@ body {
 .topbar {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
   gap: 8px; padding: 10px 16px;
-  background: linear-gradient(90deg, var(--blue) 0 33%, #fff 33% 66%, var(--red) 66%);
+  background: linear-gradient(90deg, var(--blue), var(--green), var(--yellow), var(--red));
 }
 .topbar h1 { margin: 0; font-size: 1.5rem; background: #fff; padding: 4px 12px; border-radius: 12px; }
 #topbar-user { display: flex; gap: 8px; align-items: center; background: #fff; padding: 4px 10px; border-radius: 12px; }

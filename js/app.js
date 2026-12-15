@@ -1,42 +1,70 @@
-import { GAMES, esc } from "./games.js";
+import { GAMES, esc, setLanguage } from "./games.js";
+import { LANGUAGES } from "./languages/index.js";
 
 const $ = (s) => document.querySelector(s);
-const STORE_KEY = "petit_francais_players"; // { [name]: { totalPoints, games: {...} } }
+// Keep this key: changing it would lose the stars already saved on devices.
+const STORE_KEY = "petit_francais_players"; // { [name]: { langs: { [code]: { totalPoints, games } } } }
 
 let players = load();
 let user = null;     // current player name
-let profile = null;  // players[user]
+let lang = null;     // current language (meta + words)
+let profile = null;  // players[user].langs[lang.code]
 let stopGame = null;
 
 // ---------- local storage ----------
 function load() {
-  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; }
-  catch { return {}; }
+  let data;
+  try { data = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; }
+  catch { data = {}; }
+  // Old saves (French only) had { totalPoints, games } per player: move them under "fr".
+  for (const name in data) {
+    const p = data[name];
+    if (!p.langs) data[name] = { langs: { fr: { totalPoints: p.totalPoints || 0, games: p.games || {} } } };
+  }
+  return data;
 }
 function save() {
   localStorage.setItem(STORE_KEY, JSON.stringify(players));
 }
+const allStars = (p) => Object.values(p.langs).reduce((sum, l) => sum + l.totalPoints, 0);
 
 // ---------- screens ----------
 function show(id) {
   document.querySelectorAll(".screen").forEach((s) => (s.hidden = s.id !== id));
   $("#topbar-user").hidden = id === "auth-screen";
+  $("#lang-btn").hidden = !lang || id === "lang-screen";
+  $("#board-btn").hidden = !lang;
 }
 
 function renderUser() {
   $("#player-name").textContent = user;
-  $("#points").textContent = profile.totalPoints;
+  $("#points").textContent = profile ? profile.totalPoints : allStars(players[user]);
+  $("#lang-flag").textContent = lang ? lang.flag : "";
 }
 
 function renderPlayers() {
-  const names = Object.keys(players);
-  $("#player-list").innerHTML = names.length
-    ? names.map((n) => `<button class="chip" data-name="${esc(n)}">🙂 ${esc(n)} · ⭐ ${players[n].totalPoints}</button>`).join("")
-    : "";
+  $("#player-list").innerHTML = Object.keys(players)
+    .map((n) => `<button class="chip" data-name="${esc(n)}">🙂 ${esc(n)} · ⭐ ${allStars(players[n])}</button>`)
+    .join("");
   document.querySelectorAll("#player-list .chip").forEach((b) => (b.onclick = () => choosePlayer(b.dataset.name)));
 }
 
+function renderLanguages() {
+  const mine = players[user].langs;
+  $("#lang-list").innerHTML = Object.entries(LANGUAGES)
+    .map(([code, l]) => `
+      <button class="game-card" data-lang="${code}">
+        <span class="game-emoji">${l.flag}</span>
+        <b>${esc(l.name)}</b>
+        <small>${esc(l.label)}</small>
+        <span class="game-pts">⭐ ${mine[code]?.totalPoints || 0}</span>
+      </button>`)
+    .join("");
+  document.querySelectorAll("#lang-list .game-card").forEach((b) => (b.onclick = () => chooseLanguage(b.dataset.lang)));
+}
+
 function renderMenu() {
+  $("#menu-title").textContent = `${lang.flag} ${lang.name}: choose a game!`;
   $("#game-list").innerHTML = Object.entries(GAMES)
     .map(([id, g]) => `
       <button class="game-card" data-game="${id}">
@@ -46,7 +74,7 @@ function renderMenu() {
         <span class="game-pts">⭐ ${profile.games[id] || 0}</span>
       </button>`)
     .join("");
-  document.querySelectorAll(".game-card").forEach((b) => (b.onclick = () => openGame(b.dataset.game)));
+  document.querySelectorAll("#game-list .game-card").forEach((b) => (b.onclick = () => openGame(b.dataset.game)));
 }
 
 function enterMenu() {
@@ -70,37 +98,37 @@ function openGame(id) {
   stopGame = g.start($("#game-area"), api) || null;
 }
 
-// ---------- speech (French voice) ----------
+// ---------- speech ----------
 const hasSpeech = "speechSynthesis" in window;
 let speechTimer = null;
 
-function utter(text, lang) {
+function utter(text, voiceLang) {
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = lang;
-  const prefix = lang.slice(0, 2).toLowerCase();
+  u.lang = voiceLang;
+  const prefix = voiceLang.slice(0, 2).toLowerCase();
   const v = speechSynthesis.getVoices().find((x) => x.lang.toLowerCase().startsWith(prefix));
   if (v) u.voice = v;
   u.rate = 0.85;
   return u;
 }
 
-function speak(text, lang = "fr-FR") {
+function speak(text, voiceLang = lang.voice) {
   if (!hasSpeech) return;
   clearTimeout(speechTimer);
   speechSynthesis.cancel();
-  speechSynthesis.speak(utter(text, lang));
+  speechSynthesis.speak(utter(text, voiceLang));
 }
 
 // After a wrong answer: "The correct answer is ..." then the answer,
-// then (optionally) the full French word or sentence.
-function sayCorrect(answer, answerLang = "fr-FR", thenFr = "") {
+// then (optionally) the full word or sentence in the chosen language.
+function sayCorrect(answer, answerLang = lang.voice, thenSay = "") {
   if (!hasSpeech) return;
   clearTimeout(speechTimer);
   speechSynthesis.cancel();
   speechTimer = setTimeout(() => {
     speechSynthesis.speak(utter("The correct answer is", "en-US"));
     speechSynthesis.speak(utter(answer, answerLang));
-    if (thenFr && thenFr !== answer) speechSynthesis.speak(utter(thenFr, "fr-FR"));
+    if (thenSay && thenSay !== answer) speechSynthesis.speak(utter(thenSay, lang.voice));
   }, 450); // let the error tone play first
 }
 
@@ -139,11 +167,33 @@ function addPoints(game, n) {
 
 const api = { addPoints, speak, sayCorrect, tone };
 
-// ---------- players ----------
+// ---------- player -> language -> menu ----------
 function choosePlayer(name) {
   user = name;
-  profile = players[name];
+  lang = null;
+  profile = null;
   $("#auth-msg").textContent = "";
+  openLanguages();
+}
+
+function openLanguages() {
+  stopCurrent();
+  renderUser();
+  renderLanguages();
+  show("lang-screen");
+}
+
+async function chooseLanguage(code) {
+  const meta = LANGUAGES[code];
+  const words = await meta.load();
+  lang = {
+    code, ...meta, ...words,
+    ALL_WORDS: Object.values(words.CATEGORIES).flatMap((c) => c.words)
+  };
+  setLanguage(lang);
+  players[user].langs[code] ||= { totalPoints: 0, games: {} };
+  profile = players[user].langs[code];
+  save();
   enterMenu();
 }
 
@@ -152,19 +202,21 @@ $("#new-player-form").onsubmit = (e) => {
   const name = $("#new-name").value.trim().slice(0, 20);
   if (!name) return ($("#auth-msg").textContent = "Type a nickname first.");
   if (!players[name]) {
-    players[name] = { totalPoints: 0, games: {} };
+    players[name] = { langs: {} };
     save();
   }
   $("#new-name").value = "";
   choosePlayer(name);
 };
 
-// ---------- leaderboard (players on this device) ----------
+// ---------- leaderboard (players on this device, current language) ----------
 function showBoard() {
   stopCurrent();
   show("board-screen");
+  $("#board-title").textContent = `🏆 Top players · ${lang.flag} ${lang.name}`;
   const rows = Object.entries(players)
-    .map(([name, p]) => ({ name, pts: p.totalPoints }))
+    .map(([name, p]) => ({ name, pts: p.langs[lang.code]?.totalPoints || 0 }))
+    .filter((r) => r.pts > 0 || r.name === user)
     .sort((a, b) => b.pts - a.pts)
     .slice(0, 10);
   $("#board-list").innerHTML =
@@ -175,10 +227,12 @@ function showBoard() {
 $("#signout-btn").onclick = () => {
   stopCurrent();
   user = null;
+  lang = null;
   profile = null;
   renderPlayers();
   show("auth-screen");
 };
+$("#lang-btn").onclick = openLanguages;
 $("#back-btn").onclick = () => { stopCurrent(); enterMenu(); };
 $("#board-btn").onclick = showBoard;
 $("#board-back").onclick = enterMenu;

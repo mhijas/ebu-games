@@ -1,4 +1,7 @@
-import { CATEGORIES, ALL_WORDS, SENTENCES } from "./data.js";
+// The chosen language: { code, label, flag, voice, CATEGORIES, ALL_WORDS, SENTENCES, ALPHABET, LETTERS, ARTICLES, PRAISE }
+// Words are { en, word, emoji }. "en2fr" = English -> chosen language, "fr2en" = the other way.
+let L = null;
+export function setLanguage(lang) { L = lang; }
 
 // ---------- helpers ----------
 export const esc = (s) =>
@@ -21,8 +24,7 @@ const deck = (arr) => {
     return d.pop();
   };
 };
-const ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-const stripArticle = (fr) => fr.replace(/^(le |la |les |l')/i, "");
+const stripArticle = (word) => (L.ARTICLES ? word.replace(L.ARTICLES, "") : word);
 
 // ---------- generic multiple-choice round runner ----------
 // makeRound() -> { prompt (html), options [strings], answer, say?, sayAfter? }
@@ -38,7 +40,7 @@ function runQuiz(el, api, gameId, makeRound, total = 10) {
         <div class="progress">Question ${i + 1} / ${total} · ⭐ ${score}</div>
         <div class="prompt">${r.prompt}</div>
         ${r.say ? '<button class="say" title="Listen">🔊</button>' : ""}
-        <div class="options">${r.options.map((o) => `<button class="opt">${esc(o)}</button>`).join("")}</div>
+        <div class="options">${r.options.map((o) => `<button class="opt" dir="auto">${esc(o)}</button>`).join("")}</div>
         <div class="feedback"></div>
       </div>`;
     if (r.say) el.querySelector(".say").onclick = () => api.speak(r.say);
@@ -54,7 +56,7 @@ function runQuiz(el, api, gameId, makeRound, total = 10) {
           score += 10;
           api.addPoints(gameId, 10);
           api.tone("right");
-          fbk.textContent = pick(["🎉 Bravo !", "⭐ Super !", "👏 Très bien !", "🥳 Génial !"]);
+          fbk.textContent = pick(L.PRAISE);
           fbk.className = "feedback good";
           if (r.sayAfter) api.speak(r.sayAfter);
         } else {
@@ -62,7 +64,7 @@ function runQuiz(el, api, gameId, makeRound, total = 10) {
           api.tone("wrong");
           fbk.textContent = `Oops! The correct answer is: ${r.answer}`;
           fbk.className = "feedback bad";
-          api.sayCorrect(r.answer, r.answerLang || "fr-FR", r.sayAfter);
+          api.sayCorrect(r.answer, r.answerLang || L.voice, r.sayAfter);
           wait = 3800; // time to hear the narration
         }
         i++;
@@ -75,7 +77,7 @@ function runQuiz(el, api, gameId, makeRound, total = 10) {
     const right = score / 10;
     el.innerHTML = `
       <div class="quiz">
-        <h2>${right >= total * 0.7 ? "🏆" : "👏"} ${right >= total * 0.7 ? "Champion !" : "Bien joué !"}</h2>
+        <h2>${right >= total * 0.7 ? "🏆" : "👏"} ${right >= total * 0.7 ? "Champion!" : "Well done!"}</h2>
         <p class="big-text">${right} / ${total}</p>
         <p>You earned ⭐ ${score} stars</p>
         <button class="big again">Play again</button>
@@ -89,40 +91,40 @@ function runQuiz(el, api, gameId, makeRound, total = 10) {
 
 // ---------- Game 1: missing letter ----------
 function startLetters(el, api) {
-  const wordPool = ALL_WORDS.filter((w) => /^[\p{L}-]+$/u.test(stripArticle(w.fr)) && stripArticle(w.fr).length >= 3);
+  const wordPool = L.ALL_WORDS.filter((w) => /^[\p{L}-]+$/u.test(stripArticle(w.word)) && stripArticle(w.word).length >= 3);
   const nextWord = deck(wordPool);
 
   return runQuiz(el, api, "letters", () => {
     if (Math.random() < 0.35) {
       // alphabet sequence: A B _ D E
-      const start = rand(0, ALPHA.length - 5);
-      const seq = ALPHA.slice(start, start + 5).split("");
+      const start = rand(0, L.ALPHABET.length - 5);
+      const seq = L.ALPHABET.slice(start, start + 5).split("");
       const k = rand(0, 4);
       const answer = seq[k];
       seq[k] = "_";
-      const opts = shuffle([answer, ...others(ALPHA.split(""), answer, 3)]);
+      const opts = shuffle([answer, ...others(L.ALPHABET.split(""), answer, 3)]);
       return {
-        prompt: `<div class="emoji">🔤</div><div class="big-text">${seq.join(" ")}</div><p>Which letter is missing?</p>`,
+        prompt: `<div class="emoji">🔤</div><div class="big-text" dir="auto">${seq.join(" ")}</div><p>Which letter is missing?</p>`,
         options: opts,
         answer,
-        sayAfter: ALPHA.slice(start, start + 5).split("").join(", ")
+        sayAfter: L.ALPHABET.slice(start, start + 5).split("").join(", ")
       };
     }
     // word with a missing letter: ch_t
     const item = nextWord();
-    const core = stripArticle(item.fr);
+    const core = stripArticle(item.word);
     const spots = [...core].map((c, idx) => (/\p{L}/u.test(c) ? idx : -1)).filter((x) => x >= 0);
     const k = pick(spots);
     const letters = [...core];
     const answer = letters[k];
     letters[k] = "_";
-    const opts = shuffle([answer, ...others("abcdefghijklmnopqrstuvwxyz".split(""), answer, 3)]);
+    const opts = shuffle([answer, ...others(L.LETTERS.split(""), answer, 3)]);
     return {
-      prompt: `<div class="emoji">${item.emoji}</div><div class="big-text">${esc(letters.join(""))}</div><p>${esc(item.en)} · Which letter is missing?</p>`,
+      prompt: `<div class="emoji">${item.emoji}</div><div class="big-text" dir="auto">${esc(letters.join(""))}</div><p>${esc(item.en)} · Which letter is missing?</p>`,
       options: opts,
       answer,
-      say: item.fr,
-      sayAfter: item.fr
+      say: item.word,
+      sayAfter: item.word
     };
   });
 }
@@ -130,7 +132,7 @@ function startLetters(el, api) {
 // ---------- setup screen: category + direction ----------
 function setupScreen(el, title, onStart, withCategory = true) {
   let cat = "all", dir = "en2fr";
-  const cats = [["all", "🌈 Everything"], ...Object.entries(CATEGORIES).map(([k, c]) => [k, c.label])];
+  const cats = [["all", "🌈 Everything"], ...Object.entries(L.CATEGORIES).map(([k, c]) => [k, c.label])];
   el.innerHTML = `
     <div class="quiz">
       <h2>${title}</h2>
@@ -139,8 +141,8 @@ function setupScreen(el, title, onStart, withCategory = true) {
         .join("")}</div>` : ""}
       <p>Pick a way:</p>
       <div class="chips dirs">
-        <button class="chip on" data-v="en2fr">🇬🇧 English → 🇫🇷 French</button>
-        <button class="chip" data-v="fr2en">🇫🇷 French → 🇬🇧 English</button>
+        <button class="chip on" data-v="en2fr">🇬🇧 English → ${L.flag} ${L.label}</button>
+        <button class="chip" data-v="fr2en">${L.flag} ${L.label} → 🇬🇧 English</button>
       </div>
       <button class="big go">▶ Start</button>
     </div>`;
@@ -161,25 +163,25 @@ function setupScreen(el, title, onStart, withCategory = true) {
 function startTranslate(el, api) {
   let stop = null;
   setupScreen(el, "🔁 Translate the word", (cat, dir) => {
-    const pool = cat === "all" ? ALL_WORDS : CATEGORIES[cat].words;
+    const pool = cat === "all" ? L.ALL_WORDS : L.CATEGORIES[cat].words;
     const nextItem = deck(pool);
     stop = runQuiz(el, api, "translate", () => {
       const item = nextItem();
       const wrong = others(pool, item, 3);
       if (dir === "en2fr") {
         return {
-          prompt: `<div class="emoji">${item.emoji}</div><div class="big-text">${esc(item.en)}</div><p>How do you say it in French?</p>`,
-          options: shuffle([item, ...wrong].map((w) => w.fr)),
-          answer: item.fr,
-          sayAfter: item.fr
+          prompt: `<div class="emoji">${item.emoji}</div><div class="big-text" dir="auto">${esc(item.en)}</div><p>How do you say it in ${L.label}?</p>`,
+          options: shuffle([item, ...wrong].map((w) => w.word)),
+          answer: item.word,
+          sayAfter: item.word
         };
       }
       return {
-        prompt: `<div class="emoji">🇫🇷</div><div class="big-text">${esc(item.fr)}</div><p>What does it mean in English?</p>`,
+        prompt: `<div class="emoji">${L.flag}</div><div class="big-text" dir="auto">${esc(item.word)}</div><p>What does it mean in English?</p>`,
         options: shuffle([item, ...wrong].map((w) => w.en)),
         answer: item.en,
         answerLang: "en-US",
-        say: item.fr
+        say: item.word
       };
     });
   });
@@ -188,16 +190,16 @@ function startTranslate(el, api) {
 
 // ---------- Game 3: fill the sentence ----------
 function startSentences(el, api) {
-  const nextS = deck(SENTENCES);
+  const nextS = deck(L.SENTENCES);
   return runQuiz(el, api, "sentences", () => {
     const s = nextS();
-    const shown = esc(s.fr).replace("___", '<span class="blank">___</span>');
+    const shown = esc(s.text).replace("___", '<span class="blank">___</span>');
     return {
-      prompt: `<div class="emoji">📝</div><div class="big-text">${shown}</div>
+      prompt: `<div class="emoji">📝</div><div class="big-text" dir="auto">${shown}</div>
                <details><summary>💡 Hint</summary>${esc(s.en)}</details>`,
       options: shuffle(s.options),
       answer: s.answer,
-      sayAfter: s.fr.replace("___", s.answer)
+      sayAfter: s.text.replace("___", s.answer)
     };
   });
 }
@@ -233,19 +235,19 @@ function startJet(el, api) {
     let bullets = [], words = [], sparks = [], msg = null;
     let target = null, score = 0, lives = 3, hits = 0, lastShot = 0, running = true, last = 0, waveLock = false, waveDelay = 600;
     const stars = Array.from({ length: 60 }, () => ({ x: Math.random() * W, y: Math.random() * H, s: Math.random() * 2 + 0.5 }));
-    const nextTarget = deck(ALL_WORDS);
+    const nextTarget = deck(L.ALL_WORDS);
     const speed = () => 0.7 + Math.min(hits, 20) * 0.08;
-    const label = (w) => (dir === "en2fr" ? w.fr : w.en);
+    const label = (w) => (dir === "en2fr" ? w.word : w.en);
 
     function updateHud() {
-      targetEl.textContent = dir === "en2fr" ? `Shoot: ${target.emoji} ${target.en}` : `Shoot: 🇫🇷 ${target.fr}`;
+      targetEl.textContent = dir === "en2fr" ? `Shoot: ${target.emoji} ${target.en}` : `Shoot: ${L.flag} ${target.word}`;
       statsEl.textContent = `⭐ ${score}  ${"❤️".repeat(lives)}`;
     }
 
     function wave() {
       waveLock = false;
       target = nextTarget();
-      const choices = shuffle([target, ...others(ALL_WORDS, target, 2)]);
+      const choices = shuffle([target, ...others(L.ALL_WORDS, target, 2)]);
       const lanes = shuffle([90, 240, 390]);
       ctx.font = "bold 18px sans-serif";
       words = choices.map((w, i) => {
@@ -254,7 +256,7 @@ function startJet(el, api) {
         const x = Math.max(width / 2 + 4, Math.min(W - width / 2 - 4, lanes[i]));
         return { text, x, y: -20 - Math.random() * 60, w: width, correct: w === target };
       });
-      if (dir === "fr2en") api.speak(target.fr);
+      if (dir === "fr2en") api.speak(target.word);
       updateHud();
     }
 
@@ -271,8 +273,8 @@ function startJet(el, api) {
 
     function wrongSound() {
       api.tone("wrong");
-      if (dir === "en2fr") api.sayCorrect(target.fr, "fr-FR");
-      else api.sayCorrect(target.en, "en-US", target.fr);
+      if (dir === "en2fr") api.sayCorrect(target.word, L.voice);
+      else api.sayCorrect(target.en, "en-US", target.word);
     }
 
     function loseLife(text) {
@@ -299,9 +301,9 @@ function startJet(el, api) {
               hits++; score += 10;
               api.addPoints("jet", 10);
               api.tone("right");
-              api.speak(target.fr);
+              api.speak(target.word);
               boom(w.x, w.y, "#ffd23f");
-              msg = { text: "🎯 Bravo !", t: 50 };
+              msg = { text: pick(L.PRAISE), t: 50 };
               words.forEach((o) => (o.dead = true));
               updateHud();
             } else {
@@ -453,7 +455,7 @@ function startJet(el, api) {
 // ---------- registry ----------
 export const GAMES = {
   letters: { title: "Missing Letter", emoji: "🔤", desc: "Find the missing letter", start: startLetters },
-  translate: { title: "Translate", emoji: "🔁", desc: "English ↔ French words", start: startTranslate },
+  translate: { title: "Translate", emoji: "🔁", desc: "Translate words", start: startTranslate },
   sentences: { title: "Fill the Sentence", emoji: "📝", desc: "Pick the missing word", start: startSentences },
   jet: { title: "Jet Fighter", emoji: "✈️", desc: "Shoot the right word!", start: startJet }
 };

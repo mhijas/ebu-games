@@ -49,19 +49,24 @@ function runQuiz(el, api, gameId, makeRound, total = 10) {
         locked = true;
         const fbk = el.querySelector(".feedback");
         btns.forEach((x, j) => r.options[j] === r.answer && x.classList.add("right"));
+        let wait = 1700;
         if (r.options[idx] === r.answer) {
           score += 10;
           api.addPoints(gameId, 10);
+          api.tone("right");
           fbk.textContent = pick(["🎉 Bravo !", "⭐ Super !", "👏 Très bien !", "🥳 Génial !"]);
           fbk.className = "feedback good";
+          if (r.sayAfter) api.speak(r.sayAfter);
         } else {
           b.classList.add("wrong");
-          fbk.textContent = `Oops! It was: ${r.answer}`;
+          api.tone("wrong");
+          fbk.textContent = `Oops! The correct answer is: ${r.answer}`;
           fbk.className = "feedback bad";
+          api.sayCorrect(r.answer, r.answerLang || "fr-FR", r.sayAfter);
+          wait = 3800; // time to hear the narration
         }
-        if (r.sayAfter) api.speak(r.sayAfter);
         i++;
-        timer = setTimeout(next, 1700);
+        timer = setTimeout(next, wait);
       };
     });
   }
@@ -173,6 +178,7 @@ function startTranslate(el, api) {
         prompt: `<div class="emoji">🇫🇷</div><div class="big-text">${esc(item.fr)}</div><p>What does it mean in English?</p>`,
         options: shuffle([item, ...wrong].map((w) => w.en)),
         answer: item.en,
+        answerLang: "en-US",
         say: item.fr
       };
     });
@@ -214,7 +220,7 @@ function startJet(el, api) {
         <div class="jet-controls">
           <button data-k="left">◀</button><button data-k="fire">🔥</button><button data-k="right">▶</button>
         </div>
-        <p>⌨️ Arrows to move, Space to shoot. 📱 Drag and tap the screen.</p>
+        <p>⌨️ Arrows to move, Space to shoot. 📱 Drag to move, quick tap to shoot.</p>
       </div>`;
     const cv = el.querySelector("canvas");
     const ctx = cv.getContext("2d");
@@ -225,7 +231,7 @@ function startJet(el, api) {
     const jet = { x: W / 2, y: H - 60 };
     const keys = { left: false, right: false };
     let bullets = [], words = [], sparks = [], msg = null;
-    let target = null, score = 0, lives = 3, hits = 0, lastShot = 0, running = true, last = 0, waveLock = false;
+    let target = null, score = 0, lives = 3, hits = 0, lastShot = 0, running = true, last = 0, waveLock = false, waveDelay = 600;
     const stars = Array.from({ length: 60 }, () => ({ x: Math.random() * W, y: Math.random() * H, s: Math.random() * 2 + 0.5 }));
     const nextTarget = deck(ALL_WORDS);
     const speed = () => 0.7 + Math.min(hits, 20) * 0.08;
@@ -263,6 +269,12 @@ function startJet(el, api) {
       bullets.push({ x: jet.x, y: jet.y - 24 });
     }
 
+    function wrongSound() {
+      api.tone("wrong");
+      if (dir === "en2fr") api.sayCorrect(target.fr, "fr-FR");
+      else api.sayCorrect(target.en, "en-US", target.fr);
+    }
+
     function loseLife(text) {
       lives--;
       msg = { text, t: 90 };
@@ -286,6 +298,7 @@ function startJet(el, api) {
             if (w.correct) {
               hits++; score += 10;
               api.addPoints("jet", 10);
+              api.tone("right");
               api.speak(target.fr);
               boom(w.x, w.y, "#ffd23f");
               msg = { text: "🎯 Bravo !", t: 50 };
@@ -293,6 +306,7 @@ function startJet(el, api) {
               updateHud();
             } else {
               boom(w.x, w.y, "#ff4d5e");
+              wrongSound();
               loseLife(`❌ "${w.text}" is wrong`);
             }
           }
@@ -303,11 +317,20 @@ function startJet(el, api) {
       for (const w of words) {
         if (!w.dead && w.y > H - 95) {
           w.dead = true;
-          if (w.correct) loseLife(`It was: ${w.text}`);
+          if (w.correct) {
+            wrongSound();
+            loseLife(`It was: ${w.text}`);
+            words.forEach((o) => (o.dead = true));
+            waveDelay = 3000; // let the narration finish
+          }
         }
       }
       words = words.filter((w) => !w.dead);
-      if (running && !words.length && !waveLock) { waveLock = true; later(wave, 600); }
+      if (running && !words.length && !waveLock) {
+        waveLock = true;
+        later(wave, waveDelay);
+        waveDelay = 600;
+      }
 
       sparks.forEach((p) => { p.x += p.vx * f; p.y += p.vy * f; p.life -= f; });
       sparks = sparks.filter((p) => p.life > 0);
@@ -394,8 +417,22 @@ function startJet(el, api) {
       const r = cv.getBoundingClientRect();
       return ((e.clientX - r.left) * W) / r.width;
     };
-    cv.addEventListener("pointerdown", (e) => { jet.x = toCanvasX(e); shoot(); });
-    cv.addEventListener("pointermove", (e) => { if (e.buttons || e.pointerType === "touch") jet.x = toCanvasX(e); });
+    // Drag or hold = move only. A quick tap = shoot.
+    let press = null;
+    cv.addEventListener("pointerdown", (e) => {
+      press = { t: performance.now(), x: e.clientX, y: e.clientY, moved: false };
+      cv.setPointerCapture(e.pointerId);
+    });
+    cv.addEventListener("pointermove", (e) => {
+      if (!press) return;
+      if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) press.moved = true;
+      if (press.moved) jet.x = toCanvasX(e);
+    });
+    cv.addEventListener("pointerup", () => {
+      if (press && !press.moved && performance.now() - press.t < 250) shoot();
+      press = null;
+    });
+    cv.addEventListener("pointercancel", () => (press = null));
     el.querySelectorAll(".jet-controls button").forEach((b) => {
       const k = b.dataset.k;
       b.addEventListener("pointerdown", (e) => { e.preventDefault(); k === "fire" ? shoot() : (keys[k] = true); });

@@ -57,7 +57,8 @@ function enterMenu() {
 
 function stopCurrent() {
   if (stopGame) { stopGame(); stopGame = null; }
-  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  clearTimeout(speechTimer);
+  if (hasSpeech) speechSynthesis.cancel();
   $("#game-area").innerHTML = "";
 }
 
@@ -70,15 +71,62 @@ function openGame(id) {
 }
 
 // ---------- speech (French voice) ----------
-function speak(text) {
-  if (!("speechSynthesis" in window)) return;
-  speechSynthesis.cancel();
+const hasSpeech = "speechSynthesis" in window;
+let speechTimer = null;
+
+function utter(text, lang) {
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = "fr-FR";
-  const v = speechSynthesis.getVoices().find((x) => x.lang.toLowerCase().startsWith("fr"));
+  u.lang = lang;
+  const prefix = lang.slice(0, 2).toLowerCase();
+  const v = speechSynthesis.getVoices().find((x) => x.lang.toLowerCase().startsWith(prefix));
   if (v) u.voice = v;
   u.rate = 0.85;
-  speechSynthesis.speak(u);
+  return u;
+}
+
+function speak(text, lang = "fr-FR") {
+  if (!hasSpeech) return;
+  clearTimeout(speechTimer);
+  speechSynthesis.cancel();
+  speechSynthesis.speak(utter(text, lang));
+}
+
+// After a wrong answer: "The correct answer is ..." then the answer,
+// then (optionally) the full French word or sentence.
+function sayCorrect(answer, answerLang = "fr-FR", thenFr = "") {
+  if (!hasSpeech) return;
+  clearTimeout(speechTimer);
+  speechSynthesis.cancel();
+  speechTimer = setTimeout(() => {
+    speechSynthesis.speak(utter("The correct answer is", "en-US"));
+    speechSynthesis.speak(utter(answer, answerLang));
+    if (thenFr && thenFr !== answer) speechSynthesis.speak(utter(thenFr, "fr-FR"));
+  }, 450); // let the error tone play first
+}
+
+// ---------- sound effects (no files needed) ----------
+let audioCtx = null;
+function tone(kind) {
+  try {
+    audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const t = audioCtx.currentTime;
+    const notes = kind === "wrong"
+      ? [[200, 0, 0.18, "sawtooth"], [140, 0.18, 0.3, "sawtooth"]]   // low "bzz-bzz"
+      : [[660, 0, 0.1, "sine"], [880, 0.1, 0.18, "sine"]];            // happy "ding"
+    for (const [freq, start, dur, type] of notes) {
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type;
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t + start);
+      g.gain.exponentialRampToValueAtTime(0.2, t + start + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + start + dur);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(t + start);
+      o.stop(t + start + dur + 0.05);
+    }
+  } catch { /* sound not supported */ }
 }
 
 // ---------- points ----------
@@ -89,7 +137,7 @@ function addPoints(game, n) {
   renderUser();
 }
 
-const api = { addPoints, speak };
+const api = { addPoints, speak, sayCorrect, tone };
 
 // ---------- players ----------
 function choosePlayer(name) {

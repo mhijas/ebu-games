@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Ebu's Games</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{margin:0;font-family:"Comic Sans MS","Trebuchet MS",sans-serif;background:linear-gradient(#7fd3ff,#d6f3ff 70%,#9be37a 70%);min-height:100vh;overflow:hidden;color:#274060}
+.screen{display:none;position:absolute;inset:0;padding:16px;text-align:center;flex-direction:column;align-items:center}
+.screen.on{display:flex}
+h1{font-size:clamp(32px,7vw,56px);margin:10px 0 0;text-shadow:3px 3px #fff}
+.sub{font-size:20px;margin:4px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;width:min(520px,100%)}
+.btn{border:0;border-radius:22px;padding:16px 10px;font:inherit;font-size:clamp(20px,5vw,28px);color:#fff;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.22);transition:transform .1s}
+.btn:active{transform:translateY(5px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
+.add{background:#ff6b6b}.sub2{background:#4dabf7}.mul{background:#ae7cf0}.mix{background:#ff9f1c}
+.lv{display:flex;gap:10px;margin:16px 0}
+.lv button{border:3px solid #274060;background:#fff;border-radius:16px;padding:10px 16px;font:inherit;font-size:20px;cursor:pointer}
+.lv button.sel{background:#ffd43b}
+.go{background:#37b24d;font-size:32px;padding:14px 50px}
+.top{display:flex;justify-content:space-between;align-items:center;width:min(700px,100%);font-size:22px}
+.bar{flex:1;height:18px;background:#fff;border-radius:10px;margin:0 12px;overflow:hidden;border:3px solid #274060}
+.bar i{display:block;height:100%;width:0;background:#37b24d;transition:width .3s}
+.q{font-size:clamp(48px,12vw,96px);background:#fff;border-radius:30px;padding:6px 40px;margin:14px 0;box-shadow:0 6px 0 rgba(0,0,0,.15)}
+.field{position:relative;flex:1;width:min(700px,100%);display:flex;justify-content:space-around;align-items:center;flex-wrap:wrap}
+.balloon{width:clamp(90px,24vw,130px);height:clamp(110px,29vw,160px);border-radius:50% 50% 48% 48%;font-size:clamp(30px,8vw,46px);color:#fff;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;animation:bob 2.4s ease-in-out infinite;box-shadow:inset -10px -10px 0 rgba(0,0,0,.12)}
+.balloon::after{content:"";position:absolute;bottom:-30px;left:50%;width:2px;height:30px;background:#555}
+.balloon:nth-child(2){animation-delay:-.6s}.balloon:nth-child(3){animation-delay:-1.2s}.balloon:nth-child(4){animation-delay:-1.8s}
+@keyframes bob{50%{transform:translateY(-18px) rotate(3deg)}}
+.pop{animation:pop .3s forwards!important}
+@keyframes pop{to{transform:scale(1.6);opacity:0}}
+.shake{animation:shake .4s!important}
+@keyframes shake{25%{transform:translateX(-14px)}75%{transform:translateX(14px)}}
+#mascot{font-size:70px;transition:transform .2s}
+#msg{font-size:26px;min-height:34px;font-weight:bold}
+.big{font-size:90px}
+.star{font-size:70px;filter:grayscale(1);opacity:.4}
+.star.on{filter:none;opacity:1;animation:pulse .6s}
+@keyframes pulse{50%{transform:scale(1.4)}}
+.conf{position:fixed;top:-20px;font-size:26px;pointer-events:none;animation:fall 1.6s linear forwards;z-index:9}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+#mute{position:fixed;right:10px;bottom:10px;z-index:10;font-size:26px;background:#fff;border-radius:50%;width:48px;height:48px;border:3px solid #274060;cursor:pointer}
+</style>
+</head>
+<body>
+
+<div id="home" class="screen on">
+  <div id="mascot">🦊</div>
+  <h1>Ebu's Games</h1>
+  <div class="sub">Total stars: <b id="total">0</b> ⭐ &nbsp; Best streak: <b id="best">0</b> 🔥</div>
+  <div class="sub">Pick a game</div>
+  <div class="grid">
+    <button class="btn add" data-op="+">➕ Add</button>
+    <button class="btn sub2" data-op="-">➖ Take away</button>
+    <button class="btn mul" data-op="×">✖️ Times</button>
+    <button class="btn mix" data-op="mix">🎲 Mix</button>
+  </div>
+  <div class="sub" style="margin-top:16px">How hard?</div>
+  <div class="lv">
+    <button data-lv="1" class="sel">🌱 Easy</button>
+    <button data-lv="2">🌳 Medium</button>
+    <button data-lv="3">🚀 Hard</button>
+  </div>
+</div>
+
+<div id="game" class="screen">
+  <div class="top"><span id="sc">⭐ 0</span><div class="bar"><i id="pb"></i></div><span id="st">🔥 0</span></div>
+  <div class="q" id="q"></div>
+  <div id="msg"></div>
+  <div class="field" id="field"></div>
+</div>
+
+<div id="end" class="screen">
+  <div class="big" id="emoji">🎉</div>
+  <h1 id="endtitle">Great job!</h1>
+  <div id="stars"><span class="star">⭐</span><span class="star">⭐</span><span class="star">⭐</span></div>
+  <div class="sub" id="endtxt"></div>
+  <button class="btn go" id="again">Play again</button>
+  <button class="btn sub2" id="menu" style="margin-top:14px">Home</button>
+</div>
+
+<button id="mute" title="Sound">🔊</button>
+
+<script>
+const $=s=>document.querySelector(s);
+const store={get:(k,d)=>+(localStorage.getItem(k)||d),set:(k,v)=>localStorage.setItem(k,v)};
+let op='+',lv=1,qn=0,score=0,streak=0,maxStreak=0,ans=0,locked=false,sound=true;
+const N=10, colors=['#ff6b6b','#4dabf7','#ae7cf0','#ff9f1c','#20c997','#f06595'];
+const cheers=['Awesome!','You got it!','Super!','Brilliant!','Wow!','Yay!'];
+const faces=['🦊','🐼','🐸','🦁','🐙','🐵'];
+
+function show(id){document.querySelectorAll('.screen').forEach(e=>e.classList.remove('on'));$('#'+id).classList.add('on')}
+function refresh(){$('#total').textContent=store.get('stars',0);$('#best').textContent=store.get('best',0)}
+refresh();
+
+let ac;
+function beep(f,d=.15,t='sine',when=0){if(!sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;o.connect(g);g.connect(ac.destination);const s=ac.currentTime+when;g.gain.setValueAtTime(.2,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.start(s);o.stop(s+d)}catch(e){}}
+const good=()=>{beep(523,.12,'sine',0);beep(659,.12,'sine',.1);beep(784,.2,'sine',.2)};
+const bad=()=>{beep(180,.3,'sawtooth')};
+function say(t){if(!sound||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.9;speechSynthesis.speak(u)}
+$('#mute').onclick=()=>{sound=!sound;$('#mute').textContent=sound?'🔊':'🔇';if(!sound)speechSynthesis&&speechSynthesis.cancel()};
+
+function confetti(n=30){const e=['🎉','⭐','✨','🎈','💖','🌈'];for(let i=0;i<n;i++){const c=document.createElement('div');c.className='conf';c.textContent=e[i%e.length];c.style.left=Math.random()*100+'vw';c.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),2200)}}
+
+const r=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+function make(){
+  let o=op==='mix'?['+','-','×'][r(0,2)]:op,a,b,x;
+  const mx=[10,20,50][lv-1], tm=[5,9,12][lv-1];
+  if(o==='+'){a=r(1,mx);b=r(1,mx);x=a+b}
+  else if(o==='-'){a=r(2,mx);b=r(1,a);x=a-b}
+  else{a=r(2,tm);b=r(2,tm);x=a*b}
+  return {t:`${a} ${o} ${b}`,x};
+}
+
+function next(){
+  if(qn>=N)return finish();
+  locked=false;qn++;
+  $('#pb').style.width=((qn-1)/N*100)+'%';
+  $('#msg').textContent='Pop the right balloon!';
+  const p=make();ans=p.x;$('#q').textContent=p.t+' = ?';
+  const set=new Set([ans]);let g=0;
+  while(set.size<4&&g++<100){const d=r(1,Math.max(3,Math.ceil(ans*.3)+2))*(Math.random()<.5?-1:1);const v=ans+d;if(v>=0)set.add(v)}
+  const opts=[...set].sort(()=>Math.random()-.5);
+  const f=$('#field');f.innerHTML='';
+  opts.forEach((v,i)=>{const b=document.createElement('div');b.className='balloon';b.style.background=colors[(i+qn)%colors.length];b.textContent=v;b.onclick=()=>pick(b,v);f.appendChild(b)});
+}
+
+function pick(b,v){
+  if(locked)return;
+  if(v===ans){
+    locked=true;b.classList.add('pop');good();confetti(18);
+    score++;streak++;maxStreak=Math.max(maxStreak,streak);
+    $('#msg').textContent=cheers[r(0,cheers.length-1)]+(streak>=3?' 🔥 '+streak+' in a row!':'');
+    $('#sc').textContent='⭐ '+score;$('#st').textContent='🔥 '+streak;
+    setTimeout(next,900);
+  }else{
+    locked=true;b.classList.add('shake');bad();streak=0;$('#st').textContent='🔥 0';
+    $('#msg').textContent='Oops! The answer is '+ans;
+    say('The correct answer is '+ans);
+    [...$('#field').children].forEach(c=>{if(+c.textContent===ans)c.style.outline='6px solid #ffd43b'});
+    setTimeout(next,2200);
+  }
+}
+
+function finish(){
+  $('#pb').style.width='100%';
+  const s=score>=9?3:score>=6?2:score>=3?1:0;
+  const total=store.get('stars',0)+s;store.set('stars',total);
+  if(maxStreak>store.get('best',0))store.set('best',maxStreak);
+  $('#emoji').textContent=['💪','😊','🎉','🏆'][s];
+  $('#endtitle').textContent=['Keep trying!','Good job!','Great job!','Math Champion!'][s];
+  $('#endtxt').textContent=`You got ${score} out of ${N}. Best streak: ${maxStreak} 🔥`;
+  document.querySelectorAll('.star').forEach((e,i)=>{e.classList.remove('on');setTimeout(()=>{if(i<s){e.classList.add('on');beep(600+i*150,.2)}},400+i*400)});
+  show('end');if(s>=2){confetti(60);good()}
+  refresh();
+}
+
+function start(){qn=0;score=0;streak=0;maxStreak=0;$('#sc').textContent='⭐ 0';$('#st').textContent='🔥 0';show('game');next()}
+document.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{op=b.dataset.op;start()});
+document.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{lv=+b.dataset.lv;document.querySelectorAll('[data-lv]').forEach(x=>x.classList.toggle('sel',x===b))});
+$('#again').onclick=start;
+$('#menu').onclick=()=>{$('#mascot').textContent=faces[r(0,faces.length-1)];show('home')};
+$('#mascot').onclick=()=>{$('#mascot').textContent=faces[r(0,faces.length-1)];beep(700,.1)};
+</script>
+</body>
+</html>
+

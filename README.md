@@ -20,6 +20,9 @@ Words are spoken aloud with the browser's voice for that language.
 |---|---|---|
 | fr | 🇫🇷 French | `js/languages/fr.js` |
 | ar | 🇸🇦 Arabic | `js/languages/ar.js` |
+| en | 🇬🇧 English (Grade 1 reading and grammar) | `js/languages/en.js` + `js/english-games.js` |
+
+English has its own games: Story Time, Grammar Quiz, Spot the Word, Word Sort, Has/Have/Is/Are, Fix the Sentence and Word Jet.
 
 ### Add a language
 1. Copy `js/languages/fr.js` to a new file, for example `js/languages/es.js`.

@@ -65,7 +65,7 @@ function renderLanguages() {
 
 function renderMenu() {
   $("#menu-title").textContent = `${lang.flag} ${lang.name}: choose a game!`;
-  $("#game-list").innerHTML = Object.entries(GAMES)
+  $("#game-list").innerHTML = Object.entries(lang.GAMES || GAMES)
     .map(([id, g]) => `
       <button class="game-card" data-game="${id}">
         <span class="game-emoji">${g.emoji}</span>
@@ -92,7 +92,7 @@ function stopCurrent() {
 
 function openGame(id) {
   stopCurrent();
-  const g = GAMES[id];
+  const g = (lang.GAMES || GAMES)[id];
   $("#game-title").textContent = `${g.emoji} ${g.title}`;
   show("game-screen");
   stopGame = g.start($("#game-area"), api) || null;

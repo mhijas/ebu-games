@@ -66,6 +66,15 @@ button.small { padding: 6px 10px; background: var(--bg); font-size: .95rem; }
 .blank { color: var(--red); }
 .say { font-size: 1.8rem; background: var(--yellow); padding: 6px 14px; margin: 6px; }
 .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
+.options.long { grid-template-columns: 1fr; }
+.options.long .opt { font-size: 1.1rem; text-align: left; }
+.q-text { font-size: 1.4rem; font-weight: bold; margin: 10px 0; line-height: 1.4; }
+.story { text-align: left; background: #fff7d6; border-radius: 14px; padding: 10px 14px; color: var(--ink); }
+.story summary { cursor: pointer; font-weight: bold; }
+.story-text { line-height: 1.7; font-size: 1.1rem; text-align: left; }
+.story-text p { margin: 8px 0; }
+.sentence { font-size: 1.6rem; font-weight: bold; margin: 8px 0; line-height: 1.4; }
+.pick-word { font-size: 2.4rem; font-weight: bold; margin: 12px 0; }
 .opt { padding: 16px; font-size: 1.3rem; font-weight: bold; background: var(--bg); border: 3px solid #cdd9f5; }
 .opt.right { background: #c9f7d8; border-color: var(--green); }
 .opt.wrong { background: #ffd5da; border-color: var(--red); }

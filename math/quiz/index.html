@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Ebu's Games - Grade 1 Math Quiz</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;min-height:100%;font-family:"Comic Sans MS","Trebuchet MS",sans-serif;background:linear-gradient(#7fd3ff,#d6f3ff 70%,#9be37a 70%);background-attachment:fixed;color:#274060}
+.screen{display:none;min-height:100vh;padding:14px;text-align:center;flex-direction:column;align-items:center}
+.screen.on{display:flex}
+h1{font-size:clamp(30px,7vw,52px);margin:6px 0;text-shadow:3px 3px #fff}
+.sub{font-size:20px;margin:6px 0}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;width:min(560px,100%)}
+.btn{border:0;border-radius:20px;padding:14px 10px;font:inherit;font-size:clamp(18px,4.6vw,24px);color:#fff;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.22);touch-action:manipulation}
+.btn:active{transform:translateY(5px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
+.c0{background:#ff6b6b}.c1{background:#4dabf7}.c2{background:#ae7cf0}.c3{background:#ff9f1c}.c4{background:#20c997}.c5{background:#f06595}.c6{background:#845ef7}.c7{background:#339af0}.c8{background:#e8590c}.all{background:#37b24d;grid-column:1/-1;font-size:clamp(22px,5.5vw,30px)}
+a.back{color:#274060;font-size:18px;margin:14px 0}
+.top{display:flex;align-items:center;width:min(640px,100%);font-size:21px;gap:10px}
+.top button{font:inherit;font-size:18px;font-weight:bold;background:#fff;border:3px solid #274060;border-radius:14px;padding:4px 12px;cursor:pointer;color:#274060;touch-action:manipulation}
+.bar{flex:1;height:18px;background:#fff;border-radius:10px;overflow:hidden;border:3px solid #274060}
+.bar i{display:block;height:100%;width:0;background:#37b24d;transition:width .3s}
+.card{background:#fff;border:4px solid #274060;border-radius:26px;padding:16px 18px;margin:12px 0;width:min(640px,100%);box-shadow:0 6px 0 rgba(0,0,0,.15)}
+.tag{display:inline-block;background:#ffd43b;border-radius:14px;padding:2px 14px;font-size:17px;margin-bottom:8px}
+#q{font-size:clamp(22px,5.4vw,32px);line-height:1.35}
+.pic{font-size:clamp(26px,7vw,40px);margin:10px 0;line-height:1.5}
+.num{font-size:clamp(34px,9vw,56px);font-weight:bold}
+#opts{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;width:min(640px,100%)}
+#opts button{border:4px solid #274060;background:#fff;border-radius:20px;padding:14px 6px;font:inherit;font-size:clamp(20px,5.6vw,30px);cursor:pointer;color:#274060;box-shadow:0 5px 0 rgba(0,0,0,.18);touch-action:manipulation;min-height:70px}
+#opts button:active{transform:translateY(4px)}
+#opts button.right{background:#69db7c}
+#opts button.wrong{background:#ff8787;animation:sh .4s}
+@keyframes sh{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+#fb{font-size:22px;min-height:30px;margin:10px 0 4px;font-weight:bold;width:min(640px,100%)}
+#next{display:none;background:#37b24d}
+.star{font-size:64px;filter:grayscale(1);opacity:.4;display:inline-block}
+.star.on{filter:none;opacity:1;animation:pu .6s}
+@keyframes pu{50%{transform:scale(1.4)}}
+.conf{position:fixed;top:-20px;font-size:26px;pointer-events:none;animation:fall 1.6s linear forwards;z-index:9}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+#mute{position:fixed;right:8px;bottom:8px;z-index:10;font-size:24px;background:#fff;border-radius:50%;width:46px;height:46px;border:3px solid #274060;cursor:pointer}
+</style>
+</head>
+<body>
+
+<div id="home" class="screen on">
+  <div style="font-size:64px">📝</div>
+  <h1>Grade 1 Math Practice</h1>
+  <div class="sub">Total stars: <b id="total">0</b> ⭐</div>
+  <div class="sub">Pick what to practice. New questions every time!</div>
+  <div class="grid" id="topics"></div>
+  <a class="back" href="../">⬅ Back to math games</a>
+</div>
+
+<div id="play" class="screen">
+  <div class="top"><button id="exit">✖ Exit</button><div class="bar"><i id="pb"></i></div><span id="sc">⭐ 0</span></div>
+  <div class="card">
+    <div class="tag" id="tag"></div>
+    <div id="q"></div>
+    <button class="btn c1" id="read" style="padding:4px 16px;font-size:18px;margin-top:8px">🔊 Read to me</button>
+  </div>
+  <div id="opts"></div>
+  <div id="fb"></div>
+  <button class="btn" id="next">Next ➜</button>
+</div>
+
+<div id="end" class="screen" style="justify-content:center">
+  <div style="font-size:80px" id="emoji">🎉</div>
+  <h1 id="etitle">Great job!</h1>
+  <div><span class="star">⭐</span><span class="star">⭐</span><span class="star">⭐</span></div>
+  <div class="sub" id="etxt"></div>
+  <button class="btn c3" id="again" style="margin-top:12px;padding:14px 40px">Practice more</button>
+  <button class="btn c1" id="menu" style="margin-top:12px">Home</button>
+</div>
+
+<button id="mute">🔊</button>
+
+<script>
+const $=s=>document.querySelector(s);
+const r=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const pick=a=>a[r(0,a.length-1)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=r(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const N=10;
+let sound=true,topic='all',qn=0,score=0,cur=null,locked=false,seen=new Set();
+
+// ---------- sound
+let ac;
+function beep(f,d=.15,t='sine',w=0){if(!sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),n=ac.createGain();o.type=t;o.frequency.value=f;o.connect(n);n.connect(ac.destination);const s=ac.currentTime+w;n.gain.setValueAtTime(.2,s);n.gain.exponentialRampToValueAtTime(.001,s+d);o.start(s);o.stop(s+d)}catch(e){}}
+const good=()=>{beep(523,.1);beep(659,.1,'sine',.1);beep(784,.18,'sine',.2)};
+const bad=()=>beep(170,.3,'sawtooth');
+function say(t){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.85;speechSynthesis.speak(u)}
+$('#mute').onclick=()=>{sound=!sound;$('#mute').textContent=sound?'🔊':'🔇';if(!sound&&window.speechSynthesis)speechSynthesis.cancel()};
+function confetti(n){const e=['🎉','⭐','✨','🎈','💖','🌈'];for(let i=0;i<n;i++){const c=document.createElement('div');c.className='conf';c.textContent=e[i%e.length];c.style.left=Math.random()*100+'vw';c.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),2200)}}
+['contextmenu','selectstart','dragstart'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
+
+// ---------- helpers for question making
+function numOpts(a,lo,hi,extra=[]){
+  const s=new Set(extra.filter(x=>x>=lo&&x<=hi&&x!==a));let g=0;
+  while(s.size<3&&g++<300){const d=r(1,Math.max(2,Math.min(10,hi-lo)))*(Math.random()<.5?-1:1);const v=a+d;if(v>=lo&&v<=hi&&v!==a)s.add(v)}
+  return shuffle([a,...[...s].slice(0,3)]).map(String);
+}
+const NAMES=['Aarav','Riya','Rohan','Kabir','Tom','Mia','Zara','Omar','Lina','Sam','Noor','Ebu'];
+const twoNames=()=>{const a=pick(NAMES);let b;do{b=pick(NAMES)}while(b===a);return[a,b]};
+const SETS=[
+  {c:'table',cs:'tables',i:'balloon',is:'balloons',ic:'🎈'},
+  {c:'plate',cs:'plates',i:'cupcake',is:'cupcakes',ic:'🧁'},
+  {c:'basket',cs:'baskets',i:'apple',is:'apples',ic:'🍎'},
+  {c:'bag',cs:'bags',i:'star',is:'stars',ic:'⭐'},
+  {c:'pond',cs:'ponds',i:'duck',is:'ducks',ic:'🦆'},
+  {c:'vase',cs:'vases',i:'flower',is:'flowers',ic:'🌷'}
+];
+const picOf=(g,e,ic)=>`<div class="pic">${Array(g).fill(Array(e).fill(ic).join('')).join(' &nbsp;|&nbsp; ')}</div>`;
+
+// ---------- question types
+const TOPICS={
+  place:{n:'Tens & Ones',e:'🔟',f:()=>{
+    const T=r(1,9),O=r(0,9),n=T*10+O,v=r(0,3);
+    if(v===0)return{q:`I am a two-digit number. My tens digit is <b>${T}</b> and my ones digit is <b>${O}</b>. Who am I?`,a:String(n),o:numOpts(n,10,99,[O*10+T,T+O,n+10,n-10]),h:`${T} tens = ${T*10}. Add ${O} ones. ${T*10} + ${O} = ${n}.`};
+    if(v===1)return{q:`What is the value of the tens digit in <span class="num">${n}</span>?`,a:String(T*10),o:shuffle([T*10,...shuffle([...new Set([T,O,O*10,(T+1)*10,(T-1)*10,T*10+10].filter(x=>x>=0&&x<=90&&x!==T*10))]).slice(0,3)]).map(String),h:`The tens digit is ${T}. ${T} tens = ${T*10}.`};
+    if(v===2){let x;do{x=r(0,9)}while(x===O);const m=T*10+x;return{q:`I am <span class="num">${n}</span>. My ones digit changes to <b>${x}</b>. What number do I become?`,a:String(m),o:numOpts(m,10,99,[x*10+T,n,m+10,m-10]),h:`Keep the tens: ${T}. New ones: ${x}. So ${m}.`}}
+    return{q:`Which digit is in the <b>ones</b> place of <span class="num">${n}</span>?`,a:String(O),o:numOpts(O,0,9,[T]),h:`The ones digit is the last digit: ${O}.`};
+  }},
+  nb:{n:'Before & After',e:'↔️',f:()=>{
+    const n=r(12,97),v=r(0,3);
+    if(v===0)return{q:`What number comes <b>just after</b> <span class="num">${n}</span>?`,a:String(n+1),o:numOpts(n+1,10,99,[n-1,n+2,n+10]),h:`After ${n} comes ${n+1}.`};
+    if(v===1)return{q:`What number comes <b>just before</b> <span class="num">${n}</span>?`,a:String(n-1),o:numOpts(n-1,10,99,[n+1,n-2,n-10]),h:`Before ${n} comes ${n-1}.`};
+    if(v===2)return{q:`I am a two-digit number.<br>I come just after <b>${n-1}</b>.<br>I come just before <b>${n+1}</b>.<br>Who am I?`,a:String(n),o:numOpts(n,10,99,[n-1,n+1,n+2]),h:`Between ${n-1} and ${n+1} is ${n}.`};
+    return{q:`Fill the missing number: <span class="num">${n-1}, ${n}, ?</span>`,a:String(n+1),o:numOpts(n+1,10,99,[n-1,n+2,n+10]),h:`Counting on by 1: ${n+1}.`};
+  }},
+  ord:{n:'Order Numbers',e:'🔢',f:()=>{
+    const s=new Set();while(s.size<4)s.add(r(10,99));const a=[...s],so=a.slice().sort((x,y)=>x-y),v=r(0,3);
+    const list=a.join(', ');
+    if(v===0)return{q:`Which is the <b>smallest</b> number?<br><span class="num">${list}</span>`,a:String(so[0]),o:shuffle(a.map(String)),h:`The smallest has the fewest tens: ${so[0]}.`};
+    if(v===1)return{q:`Which is the <b>greatest</b> number?<br><span class="num">${list}</span>`,a:String(so[3]),o:shuffle(a.map(String)),h:`The greatest has the most tens: ${so[3]}.`};
+    if(v===2)return{q:`Four children hold number cards.<br><span class="num">${list}</span><br>Which number comes <b>second</b> when they stand smallest first?`,a:String(so[1]),o:shuffle(a.map(String)),h:`Smallest first: ${so.join(', ')}. Second is ${so[1]}.`};
+    const ok=so.join(', '),w1=so.slice().reverse().join(', '),sw=so.slice();[sw[0],sw[1]]=[sw[1],sw[0]];const sw2=so.slice();[sw2[2],sw2[3]]=[sw2[3],sw2[2]];
+    return{q:`Arrange in <b>ascending</b> order (smallest to greatest):<br><span class="num">${list}</span>`,a:ok,o:shuffle([ok,w1,sw.join(', '),sw2.join(', ')]),h:`Ascending means smallest first: ${ok}.`};
+  }},
+  skip:{n:'Counting Patterns',e:'🪜',f:()=>{
+    const step=pick([10,10,2,5]);let s=step===5?5*r(1,10):step===2?2*r(1,20):r(11,49);
+    const seq=[0,1,2,3,4].map(i=>s+i*step),k=r(1,3),ans=seq[k];
+    const show=seq.map((x,i)=>i===k?'<b>?</b>':x).join(', ');
+    return{q:`Complete the pattern:<br><span class="num">${show}</span>`,a:String(ans),o:numOpts(ans,0,99,[ans+1,ans-1,ans+step,ans-step]),h:`The pattern goes up by ${step} each time. ${seq.join(', ')}.`};
+  }},
+  oe:{n:'Odd & Even',e:'⚖️',f:()=>{
+    const v=r(0,3);
+    if(v===0){const n=r(10,99);return{q:`Is <span class="num">${n}</span> odd or even?`,a:n%2?'Odd':'Even',o:['Odd','Even'],h:`Look at the ones digit ${n%10}. Even ends in 0, 2, 4, 6 or 8.`}}
+    if(v===1){const n=pick([51,53,55,57,59,61,63,65,67,69,71,73,75,77,79,81,83,85,87,89,91,93,95,97,99]),nm=pick(NAMES);return{q:`${nm} says ${n} is an even number because it is greater than 50.<br>Is ${nm} correct?`,a:'No',o:['Yes','No'],h:`Even or odd depends on the ones digit, not on how big it is. ${n} ends in ${n%10}, so it is odd.`}}
+    if(v===2){const n=2*r(5,20);return{q:`A teacher has <b>${n}</b> crayons. She shares them equally between <b>2</b> groups.<br>How many crayons does each group get?`,a:String(n/2),o:numOpts(n/2,2,40,[n/2+1,n/2-1,n,n-2]),h:`${n/2} + ${n/2} = ${n}. Each group gets ${n/2}.`}}
+    const n=r(10,31);return{q:`A teacher has <b>${n}</b> crayons. She shares them equally between 2 groups.<br>Will both groups get the <b>same</b> number?`,a:n%2?'No':'Yes',o:['Yes','No'],h:n%2?`${n} is odd, so one crayon is left over.`:`${n} is even, so both groups get ${n/2}.`};
+  }},
+  grp:{n:'Groups & Times',e:'🧮',f:()=>{
+    const S=pick(SETS),g=r(2,6),e=r(2,5),t=g*e,v=r(0,3);
+    const head=`There are <b>${g} ${S.cs}</b>. Each ${S.c} has <b>${e} ${S.is}</b>.`+picOf(g,e,S.ic);
+    if(v===0)return{q:head+`How many ${S.is} are there altogether?`,a:String(t),o:numOpts(t,2,40,[t+e,t-e,g+e,t+1]),h:`${Array(g).fill(e).join(' + ')} = ${t}.`};
+    if(v===1){const ok=Array(g).fill(e).join(' + ');const w=[g+1,g+2,g-1>=2?g-1:g+3].map(k=>Array(k).fill(e).join(' + '));return{q:head+`Which <b>adding</b> sentence matches?`,a:ok,o:shuffle([ok,...w]),h:`${g} groups of ${e}: write ${e} ${g} times.`}}
+    if(v===2){const ok=`${g} × ${e} = ${t}`;const w=[`${g} + ${e} = ${g+e}`,`${g+1} × ${e} = ${(g+1)*e}`,`${g} × ${e+1} = ${g*(e+1)}`];return{q:head+`Which <b>multiplication</b> sentence matches?`,a:ok,o:shuffle([ok,...w]),h:`${g} groups × ${e} in each = ${t}.`}}
+    const b=r(2,9);return{q:`A shopkeeper packs <b>10</b> chocolates in each box. He has <b>${b}</b> boxes.<br>How many chocolates are there altogether?<br><span class="num">10 × ${b} = ?</span>`,a:String(10*b),o:numOpts(10*b,10,90,[10*b+10,10*b-10,b*5,10+b]),h:`${b} groups of 10 = ${10*b}.`};
+  }},
+  rule:{n:'Times Rules',e:'✖️',f:()=>{
+    const v=r(0,4),a=r(2,9);let b;do{b=r(2,9)}while(b===a);
+    if(v===0){const nm=pick(NAMES);return{q:`${nm} says: <span class="num">${a} × ${b} = ${b} × ${a}</span><br>Is ${nm} correct?`,a:'Yes',o:['Yes','No'],h:`You can swap the numbers when you multiply. The answer stays ${a*b}.`}}
+    if(v===1)return{q:`<span class="num">${a} × 0 = ?</span>`,a:'0',o:numOpts(0,0,20,[a,1,a+0===0?2:a*2]),h:`Any number times 0 is 0.`};
+    if(v===2)return{q:`A teacher puts <b>0</b> pencils in each of <b>${a}</b> boxes.<br>How many pencils are there altogether?`,a:'0',o:numOpts(0,0,20,[a,1,a*2]),h:`${a} × 0 = 0. No pencils at all.`};
+    if(v===3)return{q:`<span class="num">${a} × ${b} = ${b} × ${a}</span><br>Which rule is this?`,a:'Order rule',o:shuffle(['Order rule','Zero rule','One rule']),h:`Swapping the order gives the same answer. This is the order rule (commutative property).`};
+    return{q:`<span class="num">${a} × 0 = 0</span><br>Which rule is this?`,a:'Zero rule',o:shuffle(['Order rule','Zero rule','One rule']),h:`Times 0 always gives 0. This is the zero rule (zero property).`};
+  }},
+  cmp:{n:'Compare',e:'⚖️',f:()=>{
+    const v=r(0,2);let a=r(10,99),b;do{b=r(10,99)}while(b===a);
+    if(v===0){const[x,y]=twoNames();return{q:`${x} has <b>${a}</b> stickers. ${y} has <b>${b}</b> stickers.<br>Who has the <b>greater</b> number?`,a:a>b?x:y,o:shuffle([x,y]),h:`${Math.max(a,b)} is greater than ${Math.min(a,b)}.`}}
+    if(v===1){const[x,y]=twoNames();return{q:`${x} has <b>${a}</b> beads. ${y} has <b>${b}</b> beads.<br>Who has <b>fewer</b>?`,a:a<b?x:y,o:shuffle([x,y]),h:`${Math.min(a,b)} is less than ${Math.max(a,b)}.`}}
+    if(r(0,5)===0)b=a;
+    return{q:`Which sign goes in the box?<br><span class="num">${a} ▢ ${b}</span>`,a:a>b?'>':a<b?'<':'=',o:['<','>','='],h:a===b?`Both are ${a}, so they are equal.`:`${a} is ${a>b?'greater':'smaller'} than ${b}.`};
+  }},
+  add:{n:'Add Numbers',e:'➕',f:()=>{
+    const o1=r(0,5),o2=r(0,9-o1),t1=r(1,4),t2=r(1,9-t1-0>4?4:r(1,4)),a=t1*10+o1,b=t2*10+o2,s=a+b,[x]=twoNames();
+    if(r(0,2)===0){const lim=pick([s-r(1,9),s+r(1,9)]),more=s>lim;return{q:`${x} buys <b>${a}</b> storybooks on Monday and <b>${b}</b> on Tuesday.<br>Is the total more than <b>${lim}</b>?`,a:more?'Yes':'No',o:['Yes','No'],h:`${a} + ${b} = ${s}. ${s} is ${more?'more':'not more'} than ${lim}.`}}
+    return{q:`${x} buys <b>${a}</b> storybooks on Monday and <b>${b}</b> on Tuesday.<br>How many books altogether?<br><span class="num">${a} + ${b} = ?</span>`,a:String(s),o:numOpts(s,10,99,[s+10,s-10,s+1,s-1]),h:`Tens: ${t1}+${t2} = ${t1+t2} tens. Ones: ${o1}+${o2} = ${o1+o2}. Total ${s}.`};
+  }}
+};
+const KEYS=Object.keys(TOPICS);
+
+// ---------- screens
+function show(id){document.querySelectorAll('.screen').forEach(e=>e.classList.remove('on'));$('#'+id).classList.add('on');window.scrollTo(0,0)}
+function buildHome(){
+  $('#total').textContent=+localStorage.getItem('stars')||0;
+  const c=['c0','c1','c2','c3','c4','c5','c6','c7','c8'];
+  $('#topics').innerHTML='<button class="btn all" data-t="all">🎲 Mix of everything</button>'+KEYS.map((k,i)=>`<button class="btn ${c[i%9]}" data-t="${k}">${TOPICS[k].e} ${TOPICS[k].n}</button>`).join('');
+  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{topic=b.dataset.t;start()});
+}
+function start(){qn=0;score=0;seen=new Set();$('#sc').textContent='⭐ 0';show('play');nextQ()}
+
+function makeQ(){
+  for(let i=0;i<30;i++){
+    const k=topic==='all'?pick(KEYS):topic,q=TOPICS[k].f();q.k=k;
+    if(!seen.has(q.q)&&new Set(q.o).size===q.o.length&&q.o.includes(q.a)){seen.add(q.q);return q}
+  }
+  const k=topic==='all'?pick(KEYS):topic,q=TOPICS[k].f();q.k=k;return q;
+}
+function nextQ(){
+  if(qn>=N)return finish();
+  qn++;locked=false;cur=makeQ();
+  $('#pb').style.width=((qn-1)/N*100)+'%';
+  $('#tag').textContent=`${TOPICS[cur.k].e} ${TOPICS[cur.k].n}  ·  ${qn} of ${N}`;
+  $('#q').innerHTML=cur.q;
+  $('#fb').textContent='';$('#fb').style.color='';$('#next').style.display='none';
+  $('#opts').innerHTML='';
+  cur.o.forEach(v=>{const b=document.createElement('button');b.textContent=v;b.onclick=()=>answer(b,v);$('#opts').appendChild(b)});
+}
+function answer(b,v){
+  if(locked)return;locked=true;
+  if(v===cur.a){
+    b.classList.add('right');score++;good();confetti(14);
+    $('#sc').textContent='⭐ '+score;
+    $('#fb').style.color='#2b8a3e';$('#fb').textContent=pick(['Awesome!','You got it!','Super!','Brilliant!','Yay!']);
+    setTimeout(nextQ,900);
+  }else{
+    b.classList.add('wrong');bad();
+    [...$('#opts').children].forEach(x=>{if(x.textContent===cur.a)x.classList.add('right')});
+    $('#fb').style.color='#c92a2a';$('#fb').textContent='Not quite. '+cur.h;
+    $('#next').style.display='inline-block';
+  }
+}
+function finish(){
+  $('#pb').style.width='100%';
+  const s=score>=9?3:score>=7?2:score>=4?1:0;
+  localStorage.setItem('stars',(+localStorage.getItem('stars')||0)+s);
+  $('#emoji').textContent=['💪','😊','🎉','🏆'][s];
+  $('#etitle').textContent=['Keep trying!','Good job!','Great job!','Math Champion!'][s];
+  $('#etxt').textContent=`You got ${score} out of ${N}.`;
+  document.querySelectorAll('.star').forEach((e,i)=>{e.classList.remove('on');setTimeout(()=>{if(i<s){e.classList.add('on');beep(600+i*150,.2)}},400+i*400)});
+  show('end');if(s>=2){confetti(50);good()}
+}
+$('#next').onclick=nextQ;
+$('#again').onclick=start;
+$('#menu').onclick=()=>{buildHome();show('home')};
+$('#exit').onclick=()=>{if(window.speechSynthesis)speechSynthesis.cancel();buildHome();show('home')};
+$('#read').onclick=()=>{
+  if(!sound)return;
+  const tmp=document.createElement('div');tmp.innerHTML=cur.q.replace(/<br>/g,'. ').replace(/▢/g,'box').replace(/×/g,' times ').replace(/<div class="pic">.*?<\/div>/g,'');
+  say(tmp.textContent.replace(/\?/g,'?'));
+};
+buildHome();
+</script>
+</body>
+</html>
